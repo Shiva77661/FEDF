@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Student Dashboard — LibraryMS</title>
+  <link rel="stylesheet" href="css/style.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+<div id="loading-overlay" class="loading-overlay"><div class="spinner"></div></div>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-content">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="menu-toggle" id="menu-toggle">☰</button>
+        <span class="page-title">Dashboard</span>
+      </div>
+      <div class="topbar-right">
+        <div class="topbar-icon-btn" id="dark-toggle">🌙</div>
+      </div>
+    </header>
+
+    <div class="page-content">
+      <div class="flex-between mb-4">
+        <div class="page-header" style="margin-bottom:0">
+          <h2>Hello, <span id="student-name">Student</span> 👋</h2>
+          <p>Manage your borrowed books and explore the catalog.</p>
+        </div>
+        <a href="books.html" class="btn btn-primary">
+          <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          Browse Books
+        </a>
+      </div>
+
+      <!-- Stats -->
+      <div class="stats-grid">
+        <div class="stat-card blue">
+          <div class="stat-icon-wrap"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></div>
+          <div class="stat-info"><div class="stat-value" id="stat-active">0</div><div class="stat-label">Currently Borrowed</div></div>
+        </div>
+        <div class="stat-card red">
+          <div class="stat-icon-wrap"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div>
+          <div class="stat-info"><div class="stat-value" id="stat-overdue">0</div><div class="stat-label">Overdue Books</div></div>
+        </div>
+        <div class="stat-card green">
+          <div class="stat-icon-wrap"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg></div>
+          <div class="stat-info"><div class="stat-value" id="stat-returned">0</div><div class="stat-label">Books Returned</div></div>
+        </div>
+        <div class="stat-card orange">
+          <div class="stat-icon-wrap"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+          <div class="stat-info"><div class="stat-value" id="stat-fine">0</div><div class="stat-label">Fine Pending (₹)</div></div>
+        </div>
+      </div>
+
+      <div class="dash-row wide">
+        <!-- Active borrows -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+              Currently Borrowed
+            </div>
+            <a href="my-books.html" class="btn btn-ghost btn-sm">History →</a>
+          </div>
+          <div class="card-body" id="active-issues">
+            <div class="empty-state"><div class="empty-icon">📭</div><p>No active borrowings</p></div>
+          </div>
+        </div>
+
+        <!-- Right column -->
+        <div style="display:flex;flex-direction:column;gap:18px">
+          <!-- Polar area chart -->
+          <div class="card">
+            <div class="card-header">
+              <div class="card-title">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                My Reading Summary
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="chart-container" style="height:180px">
+                <canvas id="polarChart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick actions -->
+          <div class="card">
+            <div class="card-header"><div class="card-title">⚡ Quick Actions</div></div>
+            <div class="card-body quick-actions">
+              <a href="books.html" class="btn btn-primary">
+                <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>Browse Books
+              </a>
+              <a href="my-books.html" class="btn btn-warning">
+                <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>My Borrowings
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="js/api.js"></script>
+<script src="js/sidebar.js"></script>
+<script>
+if (!requireStudent()) { throw 0; }
+initDarkMode(); initSidebar(); initUserInfo();
+document.getElementById('sidebar').innerHTML = buildStudentSidebar('student-dashboard.html');
+initUserInfo();
+
+const user = getUser();
+if (user) document.getElementById('student-name').textContent = user.name.split(' ')[0];
+
+let polarChart;
+function buildPolar(active, overdue, returned) {
+  const ctx = document.getElementById('polarChart').getContext('2d');
+  if (polarChart) polarChart.destroy();
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  polarChart = new Chart(ctx, {
+    type: 'polarArea',
+    data: {
+      labels: ['Borrowed','Overdue','Returned'],
+      datasets: [{
+        data: [Math.max(active,1), Math.max(overdue,0.5), Math.max(returned,1)],
+        backgroundColor: ['rgba(79,70,229,0.7)','rgba(239,68,68,0.7)','rgba(16,185,129,0.7)'],
+        borderColor: isDark ? '#0A0F1E' : '#fff',
+        borderWidth: 2,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { position:'bottom', labels: { color: isDark ? '#94A3B8' : '#64748B', font:{ size:11 }, boxWidth:12 }}},
+      scales: { r: { ticks: { display: false }, grid: { color: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.06)' }}}
+    }
+  });
+}
+
+async function loadMyData() {
+  showLoading();
+  try {
+    const issues = await http('GET', '/issued-books/my');
+    const active   = issues.filter(i => i.status === 'issued' || i.status === 'overdue');
+    const overdue  = issues.filter(i => i.status === 'overdue');
+    const returned = issues.filter(i => i.status === 'returned');
+    const fine     = issues.reduce((s, i) => s + (i.fine || 0), 0);
+
+    animateCount(document.getElementById('stat-active'),   active.length);
+    animateCount(document.getElementById('stat-overdue'),  overdue.length);
+    animateCount(document.getElementById('stat-returned'), returned.length);
+    animateCount(document.getElementById('stat-fine'),     fine);
+
+    buildPolar(active.length, overdue.length, returned.length);
+
+    document.getElementById('dark-toggle').addEventListener('click', () => {
+      setTimeout(() => buildPolar(active.length, overdue.length, returned.length), 50);
+    });
+
+    const container = document.getElementById('active-issues');
+    if (!active.length) {
+      container.innerHTML = `<div class="empty-state"><div class="empty-icon">📭</div><p>No active borrowings. <a href="books.html" style="color:var(--primary);font-weight:600">Browse books</a></p></div>`;
+    } else {
+      container.innerHTML = active.map(issue => {
+        const isOverdue = issue.status === 'overdue';
+        const dot = isOverdue ? '#EF4444' : '#4F46E5';
+        return `<div class="activity-item" style="margin-bottom:8px">
+          <div class="activity-dot" style="background:${dot}"></div>
+          <div class="activity-content" style="flex:1">
+            <div class="activity-text fw-600">${issue.book?.title || '—'}</div>
+            <div class="activity-time">
+              Due: ${formatDate(issue.dueDate)}
+              ${isOverdue ? ' <span style="color:#EF4444;font-weight:700">⚠ Overdue</span>' : ''}
+            </div>
+          </div>
+          <button class="btn btn-success btn-sm" onclick="returnBook('${issue._id}')">↩ Return</button>
+        </div>`;
+      }).join('');
+    }
+  } catch(err) {
+    showToast('error', 'Error', err.message);
+  } finally {
+    hideLoading();
+  }
+}
+
+async function returnBook(issueId) {
+  if (!confirm('Return this book?')) return;
+  showLoading();
+  try {
+    const data = await http('POST', '/return-book', { issueId });
+    showToast('success', 'Returned!', data.fine > 0 ? `Fine: ₹${data.fine}` : 'All good, no fine.');
+    loadMyData();
+  } catch(err) {
+    showToast('error', 'Error', err.message);
+  } finally { hideLoading(); }
+}
+
+loadMyData();
+</script>
+</body>
+</html>

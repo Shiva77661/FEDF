@@ -1,0 +1,11 @@
+{
+  "name": "library-management-system",
+  "version": "1.0.0",
+  "description": "Full-stack Library Management System",
+  "scripts": {
+    "install": "npm install --prefix backend",
+    "start":   "npm start   --prefix backend",
+    "dev":     "npm run dev --prefix backend",
+    "seed":    "node backend/seed.js"
+  }
+}

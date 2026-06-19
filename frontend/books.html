@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Books — LibraryMS</title>
+  <link rel="stylesheet" href="css/style.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+</head>
+<body>
+<div id="loading-overlay" class="loading-overlay"><div class="spinner"></div></div>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-content">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="menu-toggle" id="menu-toggle">☰</button>
+        <span class="page-title">Book Catalog</span>
+      </div>
+      <div class="topbar-right">
+        <button class="btn btn-primary btn-sm" id="add-book-btn" style="display:none" onclick="openAddModal()">
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Add Book
+        </button>
+        <div class="topbar-icon-btn" id="dark-toggle">🌙</div>
+      </div>
+    </header>
+
+    <div class="page-content">
+      <!-- Search & filter bar -->
+      <div class="card" style="margin-bottom:18px">
+        <div class="card-body" style="padding:14px 18px">
+          <div class="search-bar">
+            <div class="search-input-wrap">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input type="text" id="search-input" class="search-input" placeholder="Search title, author, category…"/>
+            </div>
+            <select id="category-filter" class="filter-select">
+              <option value="all">All Categories</option>
+            </select>
+            <select id="avail-filter" class="filter-select">
+              <option value="">All Books</option>
+              <option value="true">Available Only</option>
+            </select>
+            <div id="book-count" style="font-size:0.8rem;color:var(--gray);white-space:nowrap;align-self:center"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Grid -->
+      <div id="books-container">
+        <div class="empty-state"><div class="empty-icon">⏳</div><p>Loading books…</p></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add / Edit modal -->
+<div class="modal-overlay" id="book-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-title">Add New Book</div>
+      <button class="modal-close" onclick="closeBookModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <form id="book-form">
+        <input type="hidden" id="book-id"/>
+        <div class="grid-2">
+          <div class="form-group"><label>Title *</label><input type="text" id="book-title" class="form-control no-icon" placeholder="Book title" required/></div>
+          <div class="form-group"><label>Author *</label><input type="text" id="book-author" class="form-control no-icon" placeholder="Author name" required/></div>
+        </div>
+        <div class="grid-2">
+          <div class="form-group"><label>Category *</label><input type="text" id="book-category" class="form-control no-icon" placeholder="e.g. Fiction" required/></div>
+          <div class="form-group"><label>Quantity *</label><input type="number" id="book-qty" class="form-control no-icon" placeholder="1" min="1" required/></div>
+        </div>
+        <div class="form-group"><label>ISBN</label><input type="text" id="book-isbn" class="form-control no-icon" placeholder="978-…"/></div>
+        <div class="form-group"><label>Description</label><textarea id="book-desc" class="form-control no-icon" rows="3" placeholder="Short description…"></textarea></div>
+        <div class="form-group">
+          <label>Cover Color</label>
+          <div style="display:flex;align-items:center;gap:12px">
+            <input type="color" id="book-color" value="#4F46E5"/>
+            <span style="font-size:0.8rem;color:var(--gray)">Choose a color for the book cover</span>
+          </div>
+        </div>
+      </form>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeBookModal()">Cancel</button>
+      <button class="btn btn-primary" id="save-book-btn" onclick="saveBook()">
+        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+        Save Book
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Delete confirm -->
+<div class="modal-overlay" id="delete-modal">
+  <div class="modal" style="max-width:380px">
+    <div class="modal-header">
+      <div class="modal-title">Delete Book</div>
+      <button class="modal-close" onclick="closeDeleteModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <p style="color:var(--gray);line-height:1.6">Are you sure you want to delete <strong id="delete-book-name" style="color:var(--dark)"></strong>? This cannot be undone.</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeDeleteModal()">Cancel</button>
+      <button class="btn btn-danger" id="confirm-delete-btn">Delete</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/api.js"></script>
+<script src="js/sidebar.js"></script>
+<script src="js/books.js"></script>
+</body>
+</html>

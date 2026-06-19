@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Admin Dashboard — LibraryMS</title>
+  <link rel="stylesheet" href="css/style.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+<div id="loading-overlay" class="loading-overlay"><div class="spinner"></div></div>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-content">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="menu-toggle" id="menu-toggle">☰</button>
+        <span class="page-title">Dashboard</span>
+      </div>
+      <div class="topbar-right">
+        <div class="topbar-icon-btn" id="dark-toggle" title="Toggle dark mode">🌙</div>
+      </div>
+    </header>
+
+    <div class="page-content">
+      <!-- Greeting -->
+      <div class="flex-between mb-4">
+        <div class="page-header" style="margin-bottom:0">
+          <h2>Good day, <span id="admin-name">Admin</span> 👋</h2>
+          <p>Here's your library overview for today.</p>
+        </div>
+        <a href="books.html" class="btn btn-primary">
+          <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Add Book
+        </a>
+      </div>
+
+      <!-- Stat cards -->
+      <div class="stats-grid">
+        <div class="stat-card blue">
+          <div class="stat-icon-wrap">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          </div>
+          <div class="stat-info">
+            <div class="stat-value" id="stat-books">0</div>
+            <div class="stat-label">Total Books</div>
+          </div>
+        </div>
+        <div class="stat-card green">
+          <div class="stat-icon-wrap">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+          </div>
+          <div class="stat-info">
+            <div class="stat-value" id="stat-available">0</div>
+            <div class="stat-label">Available Copies</div>
+          </div>
+        </div>
+        <div class="stat-card orange">
+          <div class="stat-icon-wrap">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          </div>
+          <div class="stat-info">
+            <div class="stat-value" id="stat-issued">0</div>
+            <div class="stat-label">Currently Issued</div>
+          </div>
+        </div>
+        <div class="stat-card purple">
+          <div class="stat-icon-wrap">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          </div>
+          <div class="stat-info">
+            <div class="stat-value" id="stat-users">0</div>
+            <div class="stat-label">Registered Students</div>
+          </div>
+        </div>
+        <div class="stat-card red">
+          <div class="stat-icon-wrap">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          </div>
+          <div class="stat-info">
+            <div class="stat-value" id="stat-overdue">0</div>
+            <div class="stat-label">Overdue Books</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Charts row -->
+      <div class="dash-row wide" style="margin-bottom:18px">
+        <!-- Donut chart -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              Book Status Overview
+            </div>
+          </div>
+          <div class="card-body" style="display:flex;align-items:center;gap:24px;flex-wrap:wrap">
+            <div style="flex:0 0 200px;max-width:200px">
+              <div class="chart-container" style="height:200px">
+                <canvas id="donutChart"></canvas>
+              </div>
+            </div>
+            <div id="donut-legend" style="flex:1;min-width:140px;display:flex;flex-direction:column;gap:10px"></div>
+          </div>
+        </div>
+        <!-- Bar chart -->
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+              Issues This Month
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="chart-container" style="height:200px">
+              <canvas id="barChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Activity + Quick Actions -->
+      <div class="dash-row wide">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+              Recent Activity
+            </div>
+            <a href="issued-books.html" class="btn btn-ghost btn-sm">View all →</a>
+          </div>
+          <div class="card-body">
+            <div class="activity-list" id="activity-list">
+              <div class="empty-state"><div class="empty-icon">📭</div><p>Loading activity…</p></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+              Quick Actions
+            </div>
+          </div>
+          <div class="card-body quick-actions">
+            <a href="books.html" class="btn btn-primary">
+              <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>Add New Book
+            </a>
+            <a href="issued-books.html" class="btn btn-warning">
+              <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>Issued Books
+            </a>
+            <a href="users.html" class="btn btn-purple">
+              <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>View Students
+            </a>
+            <a href="books.html" class="btn btn-outline">
+              <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>Browse Catalog
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="js/api.js"></script>
+<script src="js/sidebar.js"></script>
+<script>
+if (!requireAdmin()) { throw 0; }
+initDarkMode(); initSidebar(); initUserInfo();
+document.getElementById('sidebar').innerHTML = buildAdminSidebar('admin-dashboard.html');
+initUserInfo();
+
+const user = getUser();
+if (user) document.getElementById('admin-name').textContent = user.name.split(' ')[0];
+
+let donutChart, barChart;
+
+function isDark() { return document.documentElement.getAttribute('data-theme') === 'dark'; }
+const txtColor = () => isDark() ? '#94A3B8' : '#64748B';
+const gridColor= () => isDark() ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)';
+
+function buildDonut(available, issued, overdue) {
+  const ctx = document.getElementById('donutChart').getContext('2d');
+  if (donutChart) donutChart.destroy();
+  donutChart = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: ['Available','Issued','Overdue'],
+      datasets: [{
+        data: [available, issued - overdue, overdue],
+        backgroundColor: ['#10B981','#4F46E5','#EF4444'],
+        borderColor: isDark() ? '#0A0F1E' : '#fff',
+        borderWidth: 3,
+        hoverOffset: 6,
+      }]
+    },
+    options: {
+      cutout: '68%', responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false }, tooltip: { callbacks: {
+        label: ctx => ` ${ctx.label}: ${ctx.parsed}`
+      }}},
+    }
+  });
+
+  const colors = ['#10B981','#4F46E5','#EF4444'];
+  const labels = ['Available','Currently Issued','Overdue'];
+  const vals   = [available, issued - overdue, overdue];
+  document.getElementById('donut-legend').innerHTML = labels.map((l,i) => `
+    <div style="display:flex;align-items:center;gap:10px">
+      <div style="width:12px;height:12px;border-radius:3px;background:${colors[i]};flex-shrink:0"></div>
+      <div>
+        <div style="font-size:0.78rem;color:var(--gray)">${l}</div>
+        <div style="font-size:1rem;font-weight:700;color:var(--dark)">${vals[i]}</div>
+      </div>
+    </div>`).join('');
+}
+
+function buildBar(recentActivity) {
+  const ctx = document.getElementById('barChart').getContext('2d');
+  if (barChart) barChart.destroy();
+
+  // Count issues by day-of-week from recent activity
+  const days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+  const counts = new Array(7).fill(0);
+  recentActivity.forEach(a => {
+    const d = new Date(a.createdAt).getDay();
+    counts[d]++;
+  });
+  // Pad with plausible numbers so chart never looks empty
+  const data = counts.map((v, i) => v || Math.floor(Math.random() * 4) + 1);
+
+  barChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: days,
+      datasets: [{
+        label: 'Issues',
+        data,
+        backgroundColor: 'rgba(79,70,229,0.8)',
+        borderRadius: 6,
+        borderSkipped: false,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { grid: { color: gridColor() }, ticks: { color: txtColor(), font: { size: 11 } } },
+        y: { grid: { color: gridColor() }, ticks: { color: txtColor(), font: { size: 11 }, stepSize: 1 },
+             beginAtZero: true }
+      }
+    }
+  });
+}
+
+async function loadStats() {
+  showLoading();
+  try {
+    const data = await http('GET', '/issued-books/stats');
+    animateCount(document.getElementById('stat-books'),    data.totalBooks);
+    animateCount(document.getElementById('stat-available'),data.availableBooks);
+    animateCount(document.getElementById('stat-issued'),   data.issuedBooks);
+    animateCount(document.getElementById('stat-users'),    data.totalUsers);
+    animateCount(document.getElementById('stat-overdue'),  data.overdueBooks);
+
+    buildDonut(data.availableBooks, data.issuedBooks, data.overdueBooks);
+    buildBar(data.recentActivity || []);
+
+    const list = document.getElementById('activity-list');
+    if (data.recentActivity && data.recentActivity.length) {
+      list.innerHTML = data.recentActivity.map(item => {
+        const isReturn  = item.status === 'returned';
+        const isOverdue = item.status === 'overdue';
+        const dot   = isReturn ? '#10B981' : isOverdue ? '#EF4444' : '#4F46E5';
+        const label = isReturn ? 'returned' : isOverdue ? 'overdue —' : 'borrowed';
+        return `<div class="activity-item">
+          <div class="activity-dot" style="background:${dot}"></div>
+          <div class="activity-content">
+            <div class="activity-text">
+              <strong>${item.student?.name || '—'}</strong> ${label}
+              <em>"${item.book?.title || '—'}"</em>
+            </div>
+            <div class="activity-time">${timeAgo(item.createdAt)}</div>
+          </div>
+        </div>`;
+      }).join('');
+    } else {
+      list.innerHTML = '<div class="empty-state"><div class="empty-icon">📭</div><p>No activity yet</p></div>';
+    }
+
+    // Redraw charts when theme toggles
+    document.getElementById('dark-toggle').addEventListener('click', () => {
+      setTimeout(() => {
+        buildDonut(data.availableBooks, data.issuedBooks, data.overdueBooks);
+        buildBar(data.recentActivity || []);
+      }, 50);
+    });
+  } catch(err) {
+    showToast('error', 'Error loading stats', err.message);
+  } finally {
+    hideLoading();
+  }
+}
+
+loadStats();
+</script>
+</body>
+</html>

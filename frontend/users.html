@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Students — LibraryMS</title>
+  <link rel="stylesheet" href="css/style.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+</head>
+<body>
+<div id="loading-overlay" class="loading-overlay"><div class="spinner"></div></div>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-content">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="menu-toggle" id="menu-toggle">☰</button>
+        <span class="page-title">Students</span>
+      </div>
+      <div class="topbar-right">
+        <div class="topbar-icon-btn" id="dark-toggle">🌙</div>
+      </div>
+    </header>
+    <div class="page-content">
+      <div class="page-header">
+        <h2>Registered Students</h2>
+        <p>Manage student accounts and library access</p>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            All Students
+          </div>
+          <div class="search-input-wrap" style="max-width:240px">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" id="search-input" class="search-input" placeholder="Search name or email…"/>
+          </div>
+        </div>
+        <div class="table-responsive">
+          <table class="table">
+            <thead>
+              <tr><th>#</th><th>Student</th><th>Email</th><th>Phone</th><th>Joined</th><th>Status</th><th>Actions</th></tr>
+            </thead>
+            <tbody id="users-tbody">
+              <tr><td colspan="7" style="text-align:center;padding:40px;color:var(--gray)">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="js/api.js"></script>
+<script src="js/sidebar.js"></script>
+<script>
+if (!requireAdmin()) { throw 0; }
+initDarkMode(); initSidebar(); initUserInfo();
+document.getElementById('sidebar').innerHTML = buildAdminSidebar('users.html');
+initUserInfo();
+
+let allUsers = [];
+
+async function loadUsers() {
+  showLoading();
+  try {
+    allUsers = await http('GET', '/users');
+    renderUsers(allUsers);
+  } catch(err) { showToast('error','Error',err.message); }
+  finally { hideLoading(); }
+}
+
+function renderUsers(users) {
+  const tbody = document.getElementById('users-tbody');
+  if (!users.length) {
+    tbody.innerHTML = `<tr><td colspan="7"><div class="empty-state"><div class="empty-icon">👤</div><h3>No students found</h3></div></td></tr>`;
+    return;
+  }
+  tbody.innerHTML = users.map((u, i) => `
+    <tr>
+      <td style="color:var(--gray);font-size:0.8rem">${i+1}</td>
+      <td>
+        <div style="display:flex;align-items:center;gap:10px">
+          <div class="user-avatar" style="width:32px;height:32px;font-size:0.8rem;flex-shrink:0">${u.name[0].toUpperCase()}</div>
+          <div>
+            <div style="font-weight:600;font-size:0.875rem">${u.name}</div>
+          </div>
+        </div>
+      </td>
+      <td style="font-size:0.83rem">${u.email}</td>
+      <td style="font-size:0.83rem;color:var(--gray)">${u.phone||'—'}</td>
+      <td style="font-size:0.8rem;color:var(--gray)">${formatDate(u.createdAt)}</td>
+      <td><span class="badge ${u.isActive?'badge-success':'badge-danger'}">${u.isActive?'Active':'Inactive'}</span></td>
+      <td>
+        <div style="display:flex;gap:6px">
+          <button class="btn ${u.isActive?'btn-warning':'btn-success'} btn-sm" onclick="toggleUser('${u._id}',${u.isActive})">
+            ${u.isActive?'Disable':'Enable'}
+          </button>
+          <button class="btn btn-danger btn-sm" onclick="deleteUser('${u._id}','${u.name.replace(/'/g,"\\'")}')">
+            <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+          </button>
+        </div>
+      </td>
+    </tr>`).join('');
+}
+
+async function toggleUser(id, current) {
+  try {
+    await http('PUT', `/users/${id}/toggle`);
+    showToast('success','Updated', current?'Student deactivated':'Student activated');
+    loadUsers();
+  } catch(err) { showToast('error','Error',err.message); }
+}
+
+async function deleteUser(id, name) {
+  if (!confirm(`Delete student "${name}"?`)) return;
+  showLoading();
+  try {
+    await http('DELETE', `/users/${id}`);
+    showToast('success','Deleted','Student removed');
+    loadUsers();
+  } catch(err) { showToast('error','Error',err.message); }
+  finally { hideLoading(); }
+}
+
+document.getElementById('search-input').addEventListener('input', e => {
+  const q = e.target.value.toLowerCase();
+  renderUsers(allUsers.filter(u => u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q)));
+});
+
+loadUsers();
+</script>
+</body>
+</html>

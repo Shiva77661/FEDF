@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Issued Books — LibraryMS</title>
+  <link rel="stylesheet" href="css/style.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+</head>
+<body>
+<div id="loading-overlay" class="loading-overlay"><div class="spinner"></div></div>
+<div class="app-layout">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-content">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="menu-toggle" id="menu-toggle">☰</button>
+        <span class="page-title">Issued Books</span>
+      </div>
+      <div class="topbar-right">
+        <div class="topbar-icon-btn" id="dark-toggle">🌙</div>
+      </div>
+    </header>
+    <div class="page-content">
+      <div class="page-header">
+        <h2>Issued Books</h2>
+        <p>Track all issues and manage returns</p>
+      </div>
+      <div class="tab-bar">
+        <button class="tab-btn active" id="tab-all"      onclick="filterIssues('all')">All</button>
+        <button class="tab-btn"        id="tab-issued"   onclick="filterIssues('issued')">Active</button>
+        <button class="tab-btn"        id="tab-overdue"  onclick="filterIssues('overdue')">⚠ Overdue</button>
+        <button class="tab-btn"        id="tab-returned" onclick="filterIssues('returned')">✓ Returned</button>
+      </div>
+      <div class="card">
+        <div class="table-responsive">
+          <table class="table">
+            <thead>
+              <tr><th>#</th><th>Book</th><th>Student</th><th>Issued</th><th>Due Date</th><th>Returned</th><th>Status</th><th>Fine</th><th>Action</th></tr>
+            </thead>
+            <tbody id="issues-tbody">
+              <tr><td colspan="9" style="text-align:center;padding:40px;color:var(--gray)">Loading…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="js/api.js"></script>
+<script src="js/sidebar.js"></script>
+<script>
+if (!requireAdmin()) { throw 0; }
+initDarkMode(); initSidebar(); initUserInfo();
+document.getElementById('sidebar').innerHTML = buildAdminSidebar('issued-books.html');
+initUserInfo();
+
+let allIssues = [], currentFilter = 'all';
+
+async function loadIssues() {
+  showLoading();
+  try { allIssues = await http('GET', '/issued-books'); renderIssues(); }
+  catch(err) { showToast('error','Error',err.message); }
+  finally { hideLoading(); }
+}
+
+function filterIssues(status) {
+  currentFilter = status;
+  ['all','issued','overdue','returned'].forEach(s => {
+    document.getElementById(`tab-${s}`).classList.toggle('active', s === status);
+  });
+  renderIssues();
+}
+
+function renderIssues() {
+  const filtered = currentFilter === 'all' ? allIssues : allIssues.filter(i => i.status === currentFilter);
+  const tbody    = document.getElementById('issues-tbody');
+  if (!filtered.length) {
+    tbody.innerHTML = `<tr><td colspan="9"><div class="empty-state"><div class="empty-icon">📭</div><h3>No records</h3></div></td></tr>`;
+    return;
+  }
+  const badge = { issued:'badge-primary', overdue:'badge-danger', returned:'badge-success' };
+  const label = { issued:'Active', overdue:'Overdue', returned:'Returned' };
+  tbody.innerHTML = filtered.map((issue, i) => `
+    <tr>
+      <td style="color:var(--gray);font-size:0.8rem">${i+1}</td>
+      <td>
+        <div style="font-weight:600;font-size:0.85rem">${issue.book?.title||'—'}</div>
+        <div style="font-size:0.75rem;color:var(--gray)">${issue.book?.author||''}</div>
+      </td>
+      <td>
+        <div style="font-weight:600;font-size:0.85rem">${issue.student?.name||'—'}</div>
+        <div style="font-size:0.75rem;color:var(--gray)">${issue.student?.email||''}</div>
+      </td>
+      <td style="font-size:0.83rem">${formatDate(issue.issueDate)}</td>
+      <td style="font-size:0.83rem;${issue.status==='overdue'?'color:var(--danger);font-weight:700':''}">${formatDate(issue.dueDate)}</td>
+      <td style="font-size:0.83rem;color:var(--gray)">${formatDate(issue.returnDate)}</td>
+      <td><span class="badge ${badge[issue.status]||'badge-gray'}">${label[issue.status]||issue.status}</span></td>
+      <td>${issue.fine>0?`<span style="color:var(--danger);font-weight:700">₹${issue.fine}</span>`:'—'}</td>
+      <td>
+        ${issue.status!=='returned'
+          ?`<button class="btn btn-success btn-sm" onclick="processReturn('${issue._id}')">↩ Return</button>`
+          :'<span style="color:var(--gray);font-size:0.8rem">—</span>'}
+      </td>
+    </tr>`).join('');
+}
+
+async function processReturn(issueId) {
+  if (!confirm('Mark as returned?')) return;
+  showLoading();
+  try {
+    const data = await http('POST', '/return-book', { issueId });
+    showToast('success','Returned', data.fine>0?`Fine: ₹${data.fine}`:'No fine.');
+    loadIssues();
+  } catch(err) { showToast('error','Error',err.message); }
+  finally { hideLoading(); }
+}
+
+loadIssues();
+</script>
+</body>
+</html>

@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>Sign In — LibraryMS</title>
+  <link rel="stylesheet" href="css/style.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+</head>
+<body>
+<div class="auth-page">
+  <!-- Left panel -->
+  <div class="auth-left">
+    <div class="auth-left-blob b1"></div>
+    <div class="auth-left-blob b2"></div>
+    <div class="auth-brand">
+      <div class="auth-brand-logo">📚</div>
+      <h1>LibraryMS</h1>
+      <p>Your smart library management system — track books, manage students, and stay organised.</p>
+      <div class="auth-feature">
+        <div class="auth-feature-icon">📖</div>
+        <div>15 categories with 80+ books in the catalog</div>
+      </div>
+      <div class="auth-feature">
+        <div class="auth-feature-icon">👥</div>
+        <div>Role-based access for admins and students</div>
+      </div>
+      <div class="auth-feature">
+        <div class="auth-feature-icon">📊</div>
+        <div>Real-time dashboard with charts and analytics</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right panel -->
+  <div class="auth-right">
+    <div class="auth-form-wrap">
+      <h2>Welcome back</h2>
+      <p class="auth-sub">Sign in to your LibraryMS account</p>
+
+      <form id="login-form">
+        <div class="form-group">
+          <label for="email">Email address</label>
+          <div class="input-wrap">
+            <span class="input-icon">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+            </span>
+            <input type="email" id="email" class="form-control" placeholder="admin@library.com" required/>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="password">Password</label>
+          <div class="input-wrap">
+            <span class="input-icon">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            </span>
+            <input type="password" id="password" class="form-control" placeholder="••••••••" required/>
+          </div>
+        </div>
+        <div id="error-msg" class="auth-error"></div>
+        <button type="submit" class="btn btn-primary btn-full btn-lg" id="login-btn">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+          <span id="btn-text">Sign In</span>
+        </button>
+      </form>
+
+      <div class="auth-divider">or use a demo account</div>
+      <div class="demo-chips">
+        <button class="demo-chip" onclick="fillAdmin()">👑 Admin Demo</button>
+        <button class="demo-chip" onclick="fillStudent()">🎓 Student Demo</button>
+      </div>
+      <div class="auth-footer">
+        Don't have an account? <a href="signup.html">Create one</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="js/api.js"></script>
+<script>
+  redirectIfLoggedIn();
+  initDarkMode();
+
+  function fillAdmin()   { document.getElementById('email').value='admin@library.com';   document.getElementById('password').value='admin123'; }
+  function fillStudent() { document.getElementById('email').value='rahul@student.com'; document.getElementById('password').value='student123'; }
+
+  document.getElementById('login-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const email    = document.getElementById('email').value.trim();
+    const password = document.getElementById('password').value;
+    const errEl    = document.getElementById('error-msg');
+    const btn      = document.getElementById('login-btn');
+    const btnText  = document.getElementById('btn-text');
+    errEl.style.display = 'none';
+    btn.disabled = true; btnText.textContent = 'Signing in…';
+    try {
+      const data = await http('POST', '/auth/login', { email, password });
+      setAuth(data.token, data.user);
+      showToast('success', 'Welcome back!', `Hello, ${data.user.name}`);
+      setTimeout(() => {
+        window.location.href = data.user.role === 'admin' ? 'admin-dashboard.html' : 'student-dashboard.html';
+      }, 700);
+    } catch(err) {
+      errEl.textContent = err.message; errEl.style.display = 'block';
+      btn.disabled = false; btnText.textContent = 'Sign In';
+    }
+  });
+</script>
+</body>
+</html>
